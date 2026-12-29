@@ -360,12 +360,249 @@ for (let i = 0; i < 6; i++) {
 pier.position.set(0, -0.1, 21.5);
 scene.add(pier);
 
+// --- Cute Stylized 3D Cartoon Boy Character ---
+function createCartoonBoy() {
+  const boy = new THREE.Group();
+
+  const skinMat = new THREE.MeshStandardMaterial({ color: 0xffd5b8, roughness: 0.75 });
+  const hairMat = new THREE.MeshStandardMaterial({ color: 0x4a2c1d, roughness: 0.85, flatShading: true });
+  const blueMat = new THREE.MeshStandardMaterial({ color: 0x2b82f6, roughness: 0.65 });
+  const whiteMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.7 });
+  const shoeMat = new THREE.MeshStandardMaterial({ color: 0x1d4ed8, roughness: 0.6 });
+  const eyeWhiteMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.3 });
+  const eyePupilMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.2 });
+  const blushMat = new THREE.MeshStandardMaterial({ color: 0xff8fa3, roughness: 0.8 });
+
+  // Torso (Blue & White Outfit)
+  const torsoGroup = new THREE.Group();
+  torsoGroup.position.y = 1.05;
+
+  const shirt = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.36, 0.68, 12), blueMat);
+  shirt.castShadow = true;
+  shirt.receiveShadow = true;
+  torsoGroup.add(shirt);
+
+  const collar = new THREE.Mesh(new THREE.TorusGeometry(0.24, 0.055, 8, 16), whiteMat);
+  collar.rotation.x = Math.PI / 2;
+  collar.position.y = 0.32;
+  torsoGroup.add(collar);
+
+  const stripe = new THREE.Mesh(new THREE.CylinderGeometry(0.365, 0.365, 0.1, 12), whiteMat);
+  stripe.position.y = -0.26;
+  torsoGroup.add(stripe);
+
+  boy.add(torsoGroup);
+
+  // Head & Expressive Face
+  const headGroup = new THREE.Group();
+  headGroup.position.y = 1.72;
+
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.42, 20, 18), skinMat);
+  head.castShadow = true;
+  head.receiveShadow = true;
+  headGroup.add(head);
+
+  // Hair (Layered cartoon style)
+  const hairCap = new THREE.Mesh(
+    new THREE.SphereGeometry(0.445, 18, 14, 0, Math.PI * 2, 0, Math.PI * 0.58),
+    hairMat
+  );
+  hairCap.position.y = 0.04;
+  hairCap.rotation.x = -0.15;
+  hairCap.castShadow = true;
+  headGroup.add(hairCap);
+
+  const tuft1 = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.32, 7), hairMat);
+  tuft1.position.set(-0.08, 0.38, 0.32);
+  tuft1.rotation.set(0.65, 0, 0.25);
+  headGroup.add(tuft1);
+
+  const tuft2 = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.26, 7), hairMat);
+  tuft2.position.set(0.12, 0.36, 0.34);
+  tuft2.rotation.set(0.75, 0, -0.2);
+  headGroup.add(tuft2);
+
+  // Expressive Eyes
+  function makeEye(xOffset) {
+    const eyeGroup = new THREE.Group();
+    eyeGroup.position.set(xOffset, 0.03, 0.36);
+
+    const sclera = new THREE.Mesh(new THREE.SphereGeometry(0.085, 12, 12), eyeWhiteMat);
+    sclera.scale.set(0.95, 1.15, 0.55);
+    eyeGroup.add(sclera);
+
+    const pupil = new THREE.Mesh(new THREE.SphereGeometry(0.052, 10, 10), eyePupilMat);
+    pupil.position.set(0, -0.005, 0.035);
+    pupil.scale.set(0.95, 1.1, 0.6);
+    eyeGroup.add(pupil);
+
+    const catchlight = new THREE.Mesh(new THREE.SphereGeometry(0.018, 8, 8), eyeWhiteMat);
+    catchlight.position.set(0.02, 0.025, 0.062);
+    eyeGroup.add(catchlight);
+
+    return eyeGroup;
+  }
+
+  const leftEye = makeEye(-0.14);
+  const rightEye = makeEye(0.14);
+  headGroup.add(leftEye, rightEye);
+
+  // Blush & Smile
+  const blushL = new THREE.Mesh(new THREE.SphereGeometry(0.055, 8, 8), blushMat);
+  blushL.scale.set(1.2, 0.6, 0.3);
+  blushL.position.set(-0.23, -0.07, 0.34);
+  const blushR = blushL.clone();
+  blushR.position.x = 0.23;
+  headGroup.add(blushL, blushR);
+
+  const smile = new THREE.Mesh(
+    new THREE.TorusGeometry(0.07, 0.016, 6, 12, Math.PI),
+    eyePupilMat
+  );
+  smile.position.set(0, -0.1, 0.39);
+  smile.rotation.z = Math.PI;
+  headGroup.add(smile);
+
+  boy.add(headGroup);
+
+  // Arms (Pivoted at shoulders)
+  function makeArm(side) {
+    const pivot = new THREE.Group();
+    pivot.position.set(side * 0.42, 1.32, 0);
+
+    const sleeve = new THREE.Mesh(new THREE.CylinderGeometry(0.095, 0.085, 0.42, 10), blueMat);
+    sleeve.position.y = -0.2;
+    sleeve.castShadow = true;
+    pivot.add(sleeve);
+
+    const hand = new THREE.Mesh(new THREE.SphereGeometry(0.09, 10, 10), skinMat);
+    hand.position.y = -0.44;
+    hand.castShadow = true;
+    pivot.add(hand);
+
+    return pivot;
+  }
+
+  const leftArm = makeArm(-1);
+  const rightArm = makeArm(1);
+  boy.add(leftArm, rightArm);
+
+  // Legs (Pivoted at hips, white pants + blue/white shoes)
+  function makeLeg(side) {
+    const pivot = new THREE.Group();
+    pivot.position.set(side * 0.16, 0.72, 0);
+
+    const pant = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.095, 0.48, 10), whiteMat);
+    pant.position.y = -0.24;
+    pant.castShadow = true;
+    pivot.add(pant);
+
+    const shoe = new THREE.Mesh(new THREE.BoxGeometry(0.19, 0.14, 0.3), shoeMat);
+    shoe.position.set(0, -0.54, 0.05);
+    shoe.castShadow = true;
+    pivot.add(shoe);
+
+    const sole = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.04, 0.31), whiteMat);
+    sole.position.set(0, -0.61, 0.05);
+    pivot.add(sole);
+
+    return pivot;
+  }
+
+  const leftLeg = makeLeg(-1);
+  const rightLeg = makeLeg(1);
+  boy.add(leftLeg, rightLeg);
+
+  return {
+    root: boy,
+    headGroup,
+    torsoGroup,
+    leftArm,
+    rightArm,
+    leftLeg,
+    rightLeg,
+    leftEye,
+    rightEye,
+  };
+}
+
+const boy = createCartoonBoy();
+boy.root.position.set(0, terrainHeight(0, 3), 3);
+scene.add(boy.root);
+
+// --- Keyboard Controls Preparation ---
+const keys = { w: false, a: false, s: false, d: false };
+window.addEventListener('keydown', (e) => {
+  const k = e.key.toLowerCase();
+  if (k === 'w' || k === 'arrowup') keys.w = true;
+  if (k === 's' || k === 'arrowdown') keys.s = true;
+  if (k === 'a' || k === 'arrowleft') keys.a = true;
+  if (k === 'd' || k === 'arrowright') keys.d = true;
+});
+window.addEventListener('keyup', (e) => {
+  const k = e.key.toLowerCase();
+  if (k === 'w' || k === 'arrowup') keys.w = false;
+  if (k === 's' || k === 'arrowdown') keys.s = false;
+  if (k === 'a' || k === 'arrowleft') keys.a = false;
+  if (k === 'd' || k === 'arrowright') keys.d = false;
+});
+
+function updateBoy(elapsed, delta) {
+  let moveX = (keys.d ? 1 : 0) - (keys.a ? 1 : 0);
+  let moveZ = (keys.s ? 1 : 0) - (keys.w ? 1 : 0);
+  const isMoving = moveX !== 0 || moveZ !== 0;
+
+  if (isMoving) {
+    const len = Math.hypot(moveX, moveZ);
+    moveX /= len;
+    moveZ /= len;
+
+    const speed = 5.2;
+    const nextX = boy.root.position.x + moveX * speed * delta;
+    const nextZ = boy.root.position.z + moveZ * speed * delta;
+    if (Math.hypot(nextX, nextZ) < 19.5) {
+      boy.root.position.x = nextX;
+      boy.root.position.z = nextZ;
+    }
+
+    const targetAngle = Math.atan2(moveX, moveZ);
+    boy.root.rotation.y = targetAngle;
+
+    // Walking animation
+    const walkCycle = elapsed * 10;
+    boy.leftLeg.rotation.x = Math.sin(walkCycle) * 0.65;
+    boy.rightLeg.rotation.x = -Math.sin(walkCycle) * 0.65;
+    boy.leftArm.rotation.x = -Math.sin(walkCycle) * 0.55;
+    boy.rightArm.rotation.x = Math.sin(walkCycle) * 0.55;
+    boy.torsoGroup.position.y = 1.05 + Math.abs(Math.sin(walkCycle)) * 0.06;
+    boy.headGroup.position.y = 1.72 + Math.abs(Math.sin(walkCycle)) * 0.06;
+  } else {
+    // Idle animation
+    const breathe = Math.sin(elapsed * 2.4);
+    boy.leftLeg.rotation.x *= 0.85;
+    boy.rightLeg.rotation.x *= 0.85;
+    boy.leftArm.rotation.x = breathe * 0.06;
+    boy.rightArm.rotation.x = -breathe * 0.06;
+    boy.torsoGroup.position.y = 1.05 + breathe * 0.02;
+    boy.headGroup.position.y = 1.72 + breathe * 0.025;
+  }
+
+  // Periodic cute eye blink
+  const blinkPhase = elapsed % 4.2;
+  const eyeScaleY = blinkPhase > 4.05 ? 0.15 : 1;
+  boy.leftEye.scale.y = eyeScaleY;
+  boy.rightEye.scale.y = eyeScaleY;
+
+  boy.root.position.y = terrainHeight(boy.root.position.x, boy.root.position.z);
+}
+
 // --- Animation Loop ---
 const clock = new THREE.Clock();
 
 function animate() {
   requestAnimationFrame(animate);
-  const elapsed = clock.getElapsedTime();
+  const delta = Math.min(clock.getDelta(), 0.05);
+  const elapsed = clock.elapsedTime;
 
   for (const c of clouds) {
     c.group.position.x += c.speed;
@@ -373,6 +610,7 @@ function animate() {
   }
 
   water.position.y = -0.45 + Math.sin(elapsed * 1.4) * 0.05;
+  updateBoy(elapsed, delta);
 
   controls.update();
   renderer.render(scene, camera);
