@@ -707,26 +707,106 @@ const girl = createCartoonGirl();
 girl.root.position.set(1.2, terrainHeight(1.2, 3), 3);
 scene.add(girl.root);
 
-// --- Keyboard Controls Preparation ---
-const keys = { w: false, a: false, s: false, d: false };
+// --- Independent Keyboard Controls (Boy: WASD + Space, Girl: Arrows + Enter) ---
+const boyKeys = { w: false, a: false, s: false, d: false, jump: false };
+const girlKeys = { up: false, down: false, left: false, right: false, jump: false };
+
+const boyState = { vy: 0, isGrounded: true, baseY: terrainHeight(-1.2, 3) };
+const girlState = { vy: 0, isGrounded: true, baseY: terrainHeight(1.2, 3) };
+
+// Obstacles for collision detection (houses & rocks)
+const obstacles = [
+  { x: -2.8, z: -1.5, r: 2.0 },
+  { x: 3.8, z: 1.2, r: 2.0 },
+  { x: 16, z: 10, r: 1.1 },
+  { x: 17.5, z: 8.8, r: 0.8 },
+  { x: -17, z: 7, r: 1.3 },
+  { x: -15, z: -12, r: 1.0 },
+];
+
 window.addEventListener('keydown', (e) => {
   const k = e.key.toLowerCase();
-  if (k === 'w' || k === 'arrowup') keys.w = true;
-  if (k === 's' || k === 'arrowdown') keys.s = true;
-  if (k === 'a' || k === 'arrowleft') keys.a = true;
-  if (k === 'd' || k === 'arrowright') keys.d = true;
-});
-window.addEventListener('keyup', (e) => {
-  const k = e.key.toLowerCase();
-  if (k === 'w' || k === 'arrowup') keys.w = false;
-  if (k === 's' || k === 'arrowdown') keys.s = false;
-  if (k === 'a' || k === 'arrowleft') keys.a = false;
-  if (k === 'd' || k === 'arrowright') keys.d = false;
+  if (k === 'w') boyKeys.w = true;
+  if (k === 's') boyKeys.s = true;
+  if (k === 'a') boyKeys.a = true;
+  if (k === 'd') boyKeys.d = true;
+  if (e.code === 'Space') {
+    e.preventDefault();
+    boyKeys.jump = true;
+  }
+
+  if (e.key === 'ArrowUp') { e.preventDefault(); girlKeys.up = true; }
+  if (e.key === 'ArrowDown') { e.preventDefault(); girlKeys.down = true; }
+  if (e.key === 'ArrowLeft') { e.preventDefault(); girlKeys.left = true; }
+  if (e.key === 'ArrowRight') { e.preventDefault(); girlKeys.right = true; }
+  if (e.key === 'Enter') {
+    e.preventDefault();
+    girlKeys.jump = true;
+  }
 });
 
-function updateBoy(elapsed, delta) {
-  let moveX = (keys.d ? 1 : 0) - (keys.a ? 1 : 0);
-  let moveZ = (keys.s ? 1 : 0) - (keys.w ? 1 : 0);
+window.addEventListener('keyup', (e) => {
+  const k = e.key.toLowerCase();
+  if (k === 'w') boyKeys.w = false;
+  if (k === 's') boyKeys.s = false;
+  if (k === 'a') boyKeys.a = false;
+  if (k === 'd') boyKeys.d = false;
+  if (e.code === 'Space') boyKeys.jump = false;
+
+  if (e.key === 'ArrowUp') girlKeys.up = false;
+  if (e.key === 'ArrowDown') girlKeys.down = false;
+  if (e.key === 'ArrowLeft') girlKeys.left = false;
+  if (e.key === 'ArrowRight') girlKeys.right = false;
+  if (e.key === 'Enter') girlKeys.jump = false;
+});
+
+function lerpAngle(current, target, t) {
+  let diff = ((target - current + Math.PI) % (Math.PI * 2)) - Math.PI;
+  if (diff < -Math.PI) diff += Math.PI * 2;
+  return current + diff * t;
+}
+
+function resolveCollisions(pos, radius = 0.45) {
+  // Playable island boundary
+  const dist = Math.hypot(pos.x, pos.z);
+  const maxR = 19.5;
+  if (dist > maxR) {
+    pos.x = (pos.x / dist) * maxR;
+    pos.z = (pos.z / dist) * maxR;
+  }
+
+  // Static obstacles (houses & rocks)
+  for (const obs of obstacles) {
+    const dx = pos.x - obs.x;
+    const dz = pos.z - obs.z;
+    const d = Math.hypot(dx, dz);
+    const minD = obs.r + radius;
+    if (d < minD && d > 0.0001) {
+      pos.x = obs.x + (dx / d) * minD;
+      pos.z = obs.z + (dz / d) * minD;
+    }
+  }
+}
+
+function resolveCharacterPairCollision() {
+  const dx = girl.root.position.x - boy.root.position.x;
+  const dz = girl.root.position.z - boy.root.position.z;
+  const d = Math.hypot(dx, dz);
+  const minD = 0.9;
+  if (d < minD && d > 0.0001) {
+    const push = (minD - d) * 0.5;
+    const nx = dx / d;
+    const nz = dz / d;
+    boy.root.position.x -= nx * push;
+    boy.root.position.z -= nz * push;
+    girl.root.position.x += nx * push;
+    girl.root.position.z += nz * push;
+  }
+}
+
+function updateCharacter(char, charState, input, elapsed, delta, phaseOffset = 0) {
+  let moveX = (input.right ? 1 : 0) - (input.left ? 1 : 0);
+  let moveZ = (input.down ? 1 : 0) - (input.up ? 1 : 0);
   const isMoving = moveX !== 0 || moveZ !== 0;
 
   if (isMoving) {
@@ -734,58 +814,61 @@ function updateBoy(elapsed, delta) {
     moveX /= len;
     moveZ /= len;
 
-    const speed = 5.2;
-    const nextX = boy.root.position.x + moveX * speed * delta;
-    const nextZ = boy.root.position.z + moveZ * speed * delta;
-    if (Math.hypot(nextX, nextZ) < 19.5) {
-      boy.root.position.x = nextX;
-      boy.root.position.z = nextZ;
-    }
+    const speed = 5.5;
+    char.root.position.x += moveX * speed * delta;
+    char.root.position.z += moveZ * speed * delta;
+
+    resolveCollisions(char.root.position);
 
     const targetAngle = Math.atan2(moveX, moveZ);
-    boy.root.rotation.y = targetAngle;
+    char.root.rotation.y = lerpAngle(char.root.rotation.y, targetAngle, Math.min(1, delta * 12));
+  }
 
-    // Walking animation
-    const walkCycle = elapsed * 10;
-    boy.leftLeg.rotation.x = Math.sin(walkCycle) * 0.65;
-    boy.rightLeg.rotation.x = -Math.sin(walkCycle) * 0.65;
-    boy.leftArm.rotation.x = -Math.sin(walkCycle) * 0.55;
-    boy.rightArm.rotation.x = Math.sin(walkCycle) * 0.55;
-    boy.torsoGroup.position.y = 1.05 + Math.abs(Math.sin(walkCycle)) * 0.06;
-    boy.headGroup.position.y = 1.72 + Math.abs(Math.sin(walkCycle)) * 0.06;
+  // Jump & Gravity
+  if (input.jump && charState.isGrounded) {
+    charState.vy = 7.4;
+    charState.isGrounded = false;
+  }
+
+  const groundY = terrainHeight(char.root.position.x, char.root.position.z);
+  charState.vy -= 18.5 * delta;
+  char.root.position.y += charState.vy * delta;
+
+  if (char.root.position.y <= groundY) {
+    char.root.position.y = groundY;
+    charState.vy = 0;
+    charState.isGrounded = true;
+  }
+
+  // Animations (Jump / Walk / Idle)
+  if (!charState.isGrounded) {
+    char.leftArm.rotation.x = -0.6;
+    char.rightArm.rotation.x = -0.6;
+    char.leftLeg.rotation.x = 0.35;
+    char.rightLeg.rotation.x = -0.25;
+  } else if (isMoving) {
+    const walkCycle = elapsed * 10.5 + phaseOffset;
+    char.leftLeg.rotation.x = Math.sin(walkCycle) * 0.65;
+    char.rightLeg.rotation.x = -Math.sin(walkCycle) * 0.65;
+    char.leftArm.rotation.x = -Math.sin(walkCycle) * 0.55;
+    char.rightArm.rotation.x = Math.sin(walkCycle) * 0.55;
+    char.torsoGroup.position.y = 1.04 + Math.abs(Math.sin(walkCycle)) * 0.06;
+    char.headGroup.position.y = 1.68 + Math.abs(Math.sin(walkCycle)) * 0.06;
   } else {
-    // Idle animation
-    const breathe = Math.sin(elapsed * 2.4);
-    boy.leftLeg.rotation.x *= 0.85;
-    boy.rightLeg.rotation.x *= 0.85;
-    boy.leftArm.rotation.x = breathe * 0.06;
-    boy.rightArm.rotation.x = -breathe * 0.06;
-    boy.torsoGroup.position.y = 1.05 + breathe * 0.02;
-    boy.headGroup.position.y = 1.72 + breathe * 0.025;
+    const breathe = Math.sin(elapsed * 2.5 + phaseOffset);
+    char.leftLeg.rotation.x *= 0.85;
+    char.rightLeg.rotation.x *= 0.85;
+    char.leftArm.rotation.x = breathe * 0.06;
+    char.rightArm.rotation.x = -breathe * 0.06;
+    char.torsoGroup.position.y = 1.04 + breathe * 0.02;
+    char.headGroup.position.y = 1.68 + breathe * 0.025;
   }
 
   // Periodic cute eye blink
-  const blinkPhase = elapsed % 4.2;
-  const eyeScaleY = blinkPhase > 4.05 ? 0.15 : 1;
-  boy.leftEye.scale.y = eyeScaleY;
-  boy.rightEye.scale.y = eyeScaleY;
-
-  boy.root.position.y = terrainHeight(boy.root.position.x, boy.root.position.z);
-}
-
-function updateGirl(elapsed) {
-  const breathe = Math.sin(elapsed * 2.6 + 1.0);
-  girl.leftArm.rotation.x = breathe * 0.06;
-  girl.rightArm.rotation.x = -breathe * 0.06;
-  girl.torsoGroup.position.y = 1.04 + breathe * 0.02;
-  girl.headGroup.position.y = 1.68 + breathe * 0.025;
-
-  const blinkPhase = (elapsed + 1.7) % 4.4;
-  const eyeScaleY = blinkPhase > 4.25 ? 0.15 : 1;
-  girl.leftEye.scale.y = eyeScaleY;
-  girl.rightEye.scale.y = eyeScaleY;
-
-  girl.root.position.y = terrainHeight(girl.root.position.x, girl.root.position.z);
+  const blinkPhase = (elapsed + phaseOffset) % 4.3;
+  const eyeScaleY = blinkPhase > 4.15 ? 0.15 : 1;
+  char.leftEye.scale.y = eyeScaleY;
+  char.rightEye.scale.y = eyeScaleY;
 }
 
 // --- Animation Loop ---
@@ -802,8 +885,17 @@ function animate() {
   }
 
   water.position.y = -0.45 + Math.sin(elapsed * 1.4) * 0.05;
-  updateBoy(elapsed, delta);
-  updateGirl(elapsed);
+
+  updateCharacter(
+    boy,
+    boyState,
+    { up: boyKeys.w, down: boyKeys.s, left: boyKeys.a, right: boyKeys.d, jump: boyKeys.jump },
+    elapsed,
+    delta,
+    0
+  );
+  updateCharacter(girl, girlState, girlKeys, elapsed, delta, 1.5);
+  resolveCharacterPairCollision();
 
   controls.update();
   renderer.render(scene, camera);
