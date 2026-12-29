@@ -527,8 +527,185 @@ function createCartoonBoy() {
 }
 
 const boy = createCartoonBoy();
-boy.root.position.set(0, terrainHeight(0, 3), 3);
+boy.root.position.set(-1.2, terrainHeight(-1.2, 3), 3);
 scene.add(boy.root);
+
+// --- Cute Stylized 3D Cartoon Girl Character ---
+function createCartoonGirl() {
+  const girl = new THREE.Group();
+
+  const skinMat = new THREE.MeshStandardMaterial({ color: 0xffe0c8, roughness: 0.75 });
+  const hairMat = new THREE.MeshStandardMaterial({ color: 0xd97706, roughness: 0.82, flatShading: true });
+  const purpleMat = new THREE.MeshStandardMaterial({ color: 0x9333ea, roughness: 0.65 });
+  const pinkMat = new THREE.MeshStandardMaterial({ color: 0xf472b6, roughness: 0.68 });
+  const whiteMat = new THREE.MeshStandardMaterial({ color: 0xfdf2f8, roughness: 0.7 });
+  const eyeWhiteMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.3 });
+  const eyePupilMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.2 });
+  const blushMat = new THREE.MeshStandardMaterial({ color: 0xff7597, roughness: 0.8 });
+
+  // Torso (Purple top + Pink flared skirt)
+  const torsoGroup = new THREE.Group();
+  torsoGroup.position.y = 1.04;
+
+  const top = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.31, 0.44, 12), purpleMat);
+  top.position.y = 0.12;
+  top.castShadow = true;
+  top.receiveShadow = true;
+  torsoGroup.add(top);
+
+  const skirt = new THREE.Mesh(new THREE.ConeGeometry(0.44, 0.44, 14), pinkMat);
+  skirt.position.y = -0.22;
+  skirt.castShadow = true;
+  skirt.receiveShadow = true;
+  torsoGroup.add(skirt);
+
+  const belt = new THREE.Mesh(new THREE.TorusGeometry(0.29, 0.04, 8, 16), whiteMat);
+  belt.rotation.x = Math.PI / 2;
+  belt.position.y = -0.06;
+  torsoGroup.add(belt);
+
+  girl.add(torsoGroup);
+
+  // Head & Expressive Face
+  const headGroup = new THREE.Group();
+  headGroup.position.y = 1.68;
+
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.4, 20, 18), skinMat);
+  head.castShadow = true;
+  head.receiveShadow = true;
+  headGroup.add(head);
+
+  // Hair (Warm golden-amber with side ponytails & pink bow)
+  const hairCap = new THREE.Mesh(
+    new THREE.SphereGeometry(0.425, 18, 14, 0, Math.PI * 2, 0, Math.PI * 0.6),
+    hairMat
+  );
+  hairCap.position.y = 0.04;
+  hairCap.rotation.x = -0.12;
+  hairCap.castShadow = true;
+  headGroup.add(hairCap);
+
+  function makePonytail(side) {
+    const tail = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.48, 8), hairMat);
+    tail.position.set(side * 0.44, 0.04, -0.08);
+    tail.rotation.z = side * 0.45;
+    tail.castShadow = true;
+    return tail;
+  }
+  headGroup.add(makePonytail(-1), makePonytail(1));
+
+  // Pink Hair Bow
+  const bowL = new THREE.Mesh(new THREE.ConeGeometry(0.09, 0.16, 6), pinkMat);
+  bowL.position.set(-0.08, 0.43, 0.1);
+  bowL.rotation.z = Math.PI / 2;
+  const bowR = new THREE.Mesh(new THREE.ConeGeometry(0.09, 0.16, 6), pinkMat);
+  bowR.position.set(0.08, 0.43, 0.1);
+  bowR.rotation.z = -Math.PI / 2;
+  headGroup.add(bowL, bowR);
+
+  // Expressive Eyes
+  function makeEye(xOffset) {
+    const eyeGroup = new THREE.Group();
+    eyeGroup.position.set(xOffset, 0.02, 0.34);
+
+    const sclera = new THREE.Mesh(new THREE.SphereGeometry(0.085, 12, 12), eyeWhiteMat);
+    sclera.scale.set(0.95, 1.18, 0.55);
+    eyeGroup.add(sclera);
+
+    const pupil = new THREE.Mesh(new THREE.SphereGeometry(0.052, 10, 10), eyePupilMat);
+    pupil.position.set(0, -0.005, 0.035);
+    pupil.scale.set(0.95, 1.12, 0.6);
+    eyeGroup.add(pupil);
+
+    const catchlight = new THREE.Mesh(new THREE.SphereGeometry(0.02, 8, 8), eyeWhiteMat);
+    catchlight.position.set(0.02, 0.028, 0.062);
+    eyeGroup.add(catchlight);
+
+    return eyeGroup;
+  }
+
+  const leftEye = makeEye(-0.13);
+  const rightEye = makeEye(0.13);
+  headGroup.add(leftEye, rightEye);
+
+  // Blush & Smile
+  const blushL = new THREE.Mesh(new THREE.SphereGeometry(0.055, 8, 8), blushMat);
+  blushL.scale.set(1.2, 0.6, 0.3);
+  blushL.position.set(-0.22, -0.07, 0.32);
+  const blushR = blushL.clone();
+  blushR.position.x = 0.22;
+  headGroup.add(blushL, blushR);
+
+  const smile = new THREE.Mesh(
+    new THREE.TorusGeometry(0.065, 0.015, 6, 12, Math.PI),
+    eyePupilMat
+  );
+  smile.position.set(0, -0.09, 0.37);
+  smile.rotation.z = Math.PI;
+  headGroup.add(smile);
+
+  girl.add(headGroup);
+
+  // Arms
+  function makeArm(side) {
+    const pivot = new THREE.Group();
+    pivot.position.set(side * 0.38, 1.28, 0);
+
+    const sleeve = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.075, 0.38, 10), purpleMat);
+    sleeve.position.y = -0.18;
+    sleeve.castShadow = true;
+    pivot.add(sleeve);
+
+    const hand = new THREE.Mesh(new THREE.SphereGeometry(0.085, 10, 10), skinMat);
+    hand.position.y = -0.4;
+    hand.castShadow = true;
+    pivot.add(hand);
+
+    return pivot;
+  }
+
+  const leftArm = makeArm(-1);
+  const rightArm = makeArm(1);
+  girl.add(leftArm, rightArm);
+
+  // Legs
+  function makeLeg(side) {
+    const pivot = new THREE.Group();
+    pivot.position.set(side * 0.14, 0.68, 0);
+
+    const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.075, 0.44, 10), skinMat);
+    leg.position.y = -0.22;
+    leg.castShadow = true;
+    pivot.add(leg);
+
+    const shoe = new THREE.Mesh(new THREE.BoxGeometry(0.17, 0.13, 0.27), pinkMat);
+    shoe.position.set(0, -0.5, 0.04);
+    shoe.castShadow = true;
+    pivot.add(shoe);
+
+    return pivot;
+  }
+
+  const leftLeg = makeLeg(-1);
+  const rightLeg = makeLeg(1);
+  girl.add(leftLeg, rightLeg);
+
+  return {
+    root: girl,
+    headGroup,
+    torsoGroup,
+    leftArm,
+    rightArm,
+    leftLeg,
+    rightLeg,
+    leftEye,
+    rightEye,
+  };
+}
+
+const girl = createCartoonGirl();
+girl.root.position.set(1.2, terrainHeight(1.2, 3), 3);
+scene.add(girl.root);
 
 // --- Keyboard Controls Preparation ---
 const keys = { w: false, a: false, s: false, d: false };
@@ -596,6 +773,21 @@ function updateBoy(elapsed, delta) {
   boy.root.position.y = terrainHeight(boy.root.position.x, boy.root.position.z);
 }
 
+function updateGirl(elapsed) {
+  const breathe = Math.sin(elapsed * 2.6 + 1.0);
+  girl.leftArm.rotation.x = breathe * 0.06;
+  girl.rightArm.rotation.x = -breathe * 0.06;
+  girl.torsoGroup.position.y = 1.04 + breathe * 0.02;
+  girl.headGroup.position.y = 1.68 + breathe * 0.025;
+
+  const blinkPhase = (elapsed + 1.7) % 4.4;
+  const eyeScaleY = blinkPhase > 4.25 ? 0.15 : 1;
+  girl.leftEye.scale.y = eyeScaleY;
+  girl.rightEye.scale.y = eyeScaleY;
+
+  girl.root.position.y = terrainHeight(girl.root.position.x, girl.root.position.z);
+}
+
 // --- Animation Loop ---
 const clock = new THREE.Clock();
 
@@ -611,6 +803,7 @@ function animate() {
 
   water.position.y = -0.45 + Math.sin(elapsed * 1.4) * 0.05;
   updateBoy(elapsed, delta);
+  updateGirl(elapsed);
 
   controls.update();
   renderer.render(scene, camera);
